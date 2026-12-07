@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import { TEXT } from "./content";
 
-export const LANGS = ["es", "en", "it"];
+export const LANGS = ["en", "es", "it"];
 
 const pick = () => {
   try {
@@ -12,8 +12,7 @@ const pick = () => {
   } catch {
     /* storage can be unavailable */
   }
-  const nav = (navigator.language || "es").slice(0, 2);
-  return LANGS.includes(nav) ? nav : "es";
+  return "en";
 };
 
 // Current language, readable from animation loops that live outside React.

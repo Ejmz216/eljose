@@ -63,7 +63,10 @@ export default function Chapter({ data, stageW, stageH, length = 160, children }
           <p className="k">{data.kicker}</p>
           <h2>{data.title}</h2>
           <div className="org">
-            <b>{data.org}</b>
+            <b>
+              {data.logo && <img className="org-logo" src={`${import.meta.env.BASE_URL}${data.logo}`} alt="" />}
+              {data.org}
+            </b>
             <span>{data.dates}</span>
           </div>
           <p className="role">{data.role}</p>

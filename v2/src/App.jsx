@@ -19,7 +19,7 @@ import { P, reduceMotion } from "./store";
 gsap.registerPlugin(ScrollTrigger);
 
 const STAGES = {
-  c1: { el: <Oscilloscope />, w: 660, h: 560 },
+  c1: { el: <Oscilloscope />, w: 660, h: 700 },
   c2: { el: <Radar />, w: 660, h: 560 },
   c3: { el: <HciLab />, w: 660, h: 560 },
   c4: { el: <ReqMachine />, w: 620, h: 800 },

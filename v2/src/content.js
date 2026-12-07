@@ -6,8 +6,8 @@ export const GITHUB = "https://github.com/Ejmz216";
 
 // Parts of each chapter that don't change with the language.
 const BASE = [
-  { id: "c1", room: "#3b2a1d", theme: "dark", card: { icon: "∿", year: "2016", bg: "#3b2a1d", fg: "#f3d7a8" } },
-  { id: "c2", room: "#0c1a3d", theme: "dark", card: { icon: "◎", year: "2016–23", bg: "#0c1a3d", fg: "#9dffc2" } },
+  { id: "c1", room: "#3b2a1d", theme: "dark", logo: "unicauca-emblem.png", card: { icon: "∿", year: "2016", bg: "#3b2a1d", fg: "#f3d7a8" } },
+  { id: "c2", room: "#0c1a3d", theme: "dark", logo: "unicauca-emblem.png", card: { icon: "◎", year: "2016–23", bg: "#0c1a3d", fg: "#9dffc2" } },
   { id: "c3", room: "#d5e4d5", theme: "light", card: { icon: "◉◉", year: "2022", bg: "#cfe0cf", fg: "#1d3a26" } },
   { id: "c4", room: "#5a1630", theme: "dark", card: { icon: "✂", year: "2023", bg: "#5a1630", fg: "#ffd2c0" } },
   { id: "c5", room: "#1d47d6", theme: "dark", card: { icon: "⇄", year: "2026", bg: "#1d47d6", fg: "#ffffff" } },
@@ -48,7 +48,7 @@ const es = {
         "Lo primero fue entender cómo se comporta una señal. Todo lo demás vino después.",
       ],
       tags: ["Electrónica", "Telecomunicaciones", "Gestión de proyectos"],
-      tips: ["gira amplitud, frecuencia, fase y ruido", "haz clic en CH1 para desconectar el cable", "al bajar, el filtro limpia la señal"],
+      tips: ["gira amplitud, frecuencia, fase y ruido", "al bajar se arma un circuito solo: atenúa, rectifica y filtra", "arrastra tus propios componentes · clic en una pieza para quitarla"],
     },
     {
       cardName: "Radar",
@@ -115,7 +115,17 @@ const es = {
       tips: ["al bajar, el pago viaja estación por estación", "el tablero muestra su estado (ORDN → ACSC)", 'baja la perilla "validación" y el pago termina en RJCT'],
     },
   ]),
-  osc: { knobs: ["Amplitud", "Frecuencia", "Fase", "Ruido"], noise: "ruido", none: "SIN SEÑAL", reconnect: "reconecta CH1", jack: "Conectar o desconectar CH1" },
+  osc: {
+    knobs: ["Amplitud", "Frecuencia", "Fase", "Ruido"],
+    none: "SIN SEÑAL",
+    reconnect: "reconecta CH1",
+    jack: "Conectar o desconectar CH1",
+    tray: "componentes · arrástralos a la protoboard",
+    drop: "suelta aquí",
+    clear: "vaciar",
+    parts: { R: ["Resistencia", "atenúa"], C: ["Condensador", "filtra"], D: ["Diodo", "rectifica"], OA: ["Amp. op. 741", "amplifica"], T555: ["Timer 555", "onda cuadrada"] },
+    circuits: { direct: "cable directo", atten: "atenuador", lowpass: "filtro pasa bajos RC", rect: "rectificador de media onda", rectFilter: "rectificador + filtro (fuente DC)", amp: "amplificador", square: "onda cuadrada" },
+  },
   radar: { blips: ["redes", "protocolos", "bases de datos", "primer código"], found: "detectado", band: "SINTONÍA · BANDA TELEMÁTICA", knobs: ["Ganancia", "Barrido", "Sintonía"] },
   hci: {
     vars: "variables de la prueba",
@@ -222,7 +232,7 @@ const en = {
         "First I learned how a signal behaves. Everything else came after.",
       ],
       tags: ["Electronics", "Telecommunications", "Project management"],
-      tips: ["turn amplitude, frequency, phase and noise", "click CH1 to unplug the cable", "as you scroll, the filter cleans the signal"],
+      tips: ["turn amplitude, frequency, phase and noise", "as you scroll, a circuit builds itself: attenuate, rectify, filter", "drag in your own parts · click a part to remove it"],
     },
     {
       cardName: "Radar",
@@ -289,7 +299,17 @@ const en = {
       tips: ["as you scroll, the payment travels station by station", "the board shows its status (ORDN → ACSC)", 'turn "validation" down and the payment ends in RJCT'],
     },
   ]),
-  osc: { knobs: ["Amplitude", "Frequency", "Phase", "Noise"], noise: "noise", none: "NO SIGNAL", reconnect: "reconnect CH1", jack: "Plug or unplug CH1" },
+  osc: {
+    knobs: ["Amplitude", "Frequency", "Phase", "Noise"],
+    none: "NO SIGNAL",
+    reconnect: "reconnect CH1",
+    jack: "Plug or unplug CH1",
+    tray: "parts · drag them onto the breadboard",
+    drop: "drop here",
+    clear: "clear",
+    parts: { R: ["Resistor", "attenuates"], C: ["Capacitor", "filters"], D: ["Diode", "rectifies"], OA: ["Op-amp 741", "amplifies"], T555: ["555 timer", "square wave"] },
+    circuits: { direct: "direct wire", atten: "attenuator", lowpass: "RC low-pass filter", rect: "half-wave rectifier", rectFilter: "rectifier + filter (DC supply)", amp: "amplifier", square: "square wave" },
+  },
   radar: { blips: ["networks", "protocols", "databases", "first code"], found: "detected", band: "TUNING · TELEMATICS BAND", knobs: ["Gain", "Sweep", "Tuning"] },
   hci: {
     vars: "test variables",
@@ -396,7 +416,7 @@ const it = {
         "Prima ho imparato come si comporta un segnale. Il resto è venuto dopo.",
       ],
       tags: ["Elettronica", "Telecomunicazioni", "Gestione di progetti"],
-      tips: ["gira ampiezza, frequenza, fase e rumore", "clicca su CH1 per staccare il cavo", "scorrendo, il filtro pulisce il segnale"],
+      tips: ["gira ampiezza, frequenza, fase e rumore", "scorrendo si monta un circuito da solo: attenua, raddrizza, filtra", "trascina i tuoi componenti · clicca un pezzo per toglierlo"],
     },
     {
       cardName: "Radar",
@@ -463,7 +483,17 @@ const it = {
       tips: ["scorrendo, il pagamento viaggia di stazione in stazione", "il tabellone mostra lo stato (ORDN → ACSC)", 'abbassa "validazione" e il pagamento finisce in RJCT'],
     },
   ]),
-  osc: { knobs: ["Ampiezza", "Frequenza", "Fase", "Rumore"], noise: "rumore", none: "NESSUN SEGNALE", reconnect: "ricollega CH1", jack: "Collega o scollega CH1" },
+  osc: {
+    knobs: ["Ampiezza", "Frequenza", "Fase", "Rumore"],
+    none: "NESSUN SEGNALE",
+    reconnect: "ricollega CH1",
+    jack: "Collega o scollega CH1",
+    tray: "componenti · trascinali sulla breadboard",
+    drop: "rilascia qui",
+    clear: "svuota",
+    parts: { R: ["Resistenza", "attenua"], C: ["Condensatore", "filtra"], D: ["Diodo", "raddrizza"], OA: ["Amp. op. 741", "amplifica"], T555: ["Timer 555", "onda quadra"] },
+    circuits: { direct: "filo diretto", atten: "attenuatore", lowpass: "filtro passa-basso RC", rect: "raddrizzatore a semionda", rectFilter: "raddrizzatore + filtro (alimentatore DC)", amp: "amplificatore", square: "onda quadra" },
+  },
   radar: { blips: ["reti", "protocolli", "basi di dati", "primo codice"], found: "rilevato", band: "SINTONIA · BANDA TELEMATICA", knobs: ["Guadagno", "Scansione", "Sintonia"] },
   hci: {
     vars: "variabili del test",
