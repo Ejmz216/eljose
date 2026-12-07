@@ -11,7 +11,9 @@ import ReqMachine from "./components/ReqMachine";
 import Payments from "./components/Payments";
 import Contact from "./components/Contact";
 import { GitHubIcon, LinkedInIcon } from "./components/Icons";
-import { GITHUB, LINKEDIN, chapters } from "./content";
+import { GITHUB, LINKEDIN } from "./content";
+import { LANGS, LangCtx, lang } from "./i18n";
+import { TEXT } from "./content";
 import { P, reduceMotion } from "./store";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -29,6 +31,33 @@ export default function App() {
   const lenis = useRef(null);
   const [step, setStep] = useState(-1);
   const [fill, setFill] = useState(0);
+  const [lng, setLng] = useState(lang.cur);
+  const [solid, setSolid] = useState(false);
+  const t = TEXT[lng];
+  const chapters = t.chapters;
+
+  const changeLang = (l) => {
+    lang.cur = l;
+    setLng(l);
+    try {
+      localStorage.setItem("ejm-lang", l);
+    } catch {
+      /* ignore */
+    }
+  };
+  useEffect(() => {
+    document.documentElement.lang = lng;
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [lng]);
+
+  // Header gets a solid backing once the page moves.
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   // Smooth scroll, synced with ScrollTrigger.
   useEffect(() => {
@@ -56,9 +85,10 @@ export default function App() {
           onToggle: (self) => {
             if (!self.isActive) return;
             bg.current.style.backgroundColor = el.dataset.room;
+            document.documentElement.style.setProperty("--room", el.dataset.room);
             document.body.classList.toggle("dark", el.dataset.theme === "dark");
             document.querySelector('meta[name="theme-color"]')?.setAttribute("content", el.dataset.room);
-            const i = chapters.findIndex((c) => c.id === el.id);
+            const i = ["c1", "c2", "c3", "c4", "c5"].indexOf(el.id);
             setStep(el.id === "top" ? -1 : el.id === "contacto" ? 5 : i);
           },
         });
@@ -81,31 +111,33 @@ export default function App() {
   };
 
   return (
-    <>
+    <LangCtx.Provider value={lng}>
       <div className="bg" ref={bg} />
-      <header className="top">
+      <header className={`top ${solid ? "solid" : ""}`}>
         <button className="name" onClick={() => jump("top")}>
           ELMER JOSÉ MUÑOZ
         </button>
         <nav>
-          <button onClick={() => jump("c1")}>Trayectoria</button>
-          <button onClick={() => jump("c3")}>Publicaciones</button>
-          <button onClick={() => jump("contacto")}>Contacto</button>
+          <button onClick={() => jump("c1")}>{t.ui.nav[0]}</button>
+          <button onClick={() => jump("c3")}>{t.ui.nav[1]}</button>
+          <button onClick={() => jump("contacto")}>{t.ui.nav[2]}</button>
         </nav>
-        <a className="ico" href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+        <a className="ico li" href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn">
           <LinkedInIcon />
         </a>
-        <a className="ico" href={GITHUB} target="_blank" rel="noreferrer" aria-label="GitHub">
+        <a className="ico gh" href={GITHUB} target="_blank" rel="noreferrer" aria-label="GitHub">
           <GitHubIcon />
         </a>
-        <div className="lang" aria-label="Idioma">
-          <span className="on">ES</span>
-          <span>EN</span>
-          <span>IT</span>
+        <div className="lang" role="group" aria-label={t.ui.langLabel}>
+          {LANGS.map((l) => (
+            <button key={l} className={l === lng ? "on" : ""} aria-pressed={l === lng} onClick={() => changeLang(l)}>
+              {l.toUpperCase()}
+            </button>
+          ))}
         </div>
       </header>
 
-      <nav className={`rail ${step >= 0 && step < 5 ? "show" : ""}`} aria-label="Trayectoria">
+      <nav className={`rail ${step >= 0 && step < 5 ? "show" : ""}`} aria-label={t.ui.nav[0]}>
         <div className="ln" />
         <div className="fill" style={{ height: `${fill}%` }} />
         {chapters.map((c, i) => (
@@ -118,9 +150,9 @@ export default function App() {
           </button>
         ))}
       </nav>
-      <div className="scrollhint">
+      <div className={`scrollhint ${step < 0 ? "away" : ""}`}>
         <i />
-        <span>{step < 0 ? "baja para empezar" : step >= 5 ? "fin del recorrido" : "sigue bajando"}</span>
+        <span>{step >= 5 ? t.ui.hint[2] : t.ui.hint[1]}</span>
       </div>
 
       <main>
@@ -135,6 +167,6 @@ export default function App() {
         })}
         <Contact />
       </main>
-    </>
+    </LangCtx.Provider>
   );
 }

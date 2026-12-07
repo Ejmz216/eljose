@@ -1,15 +1,17 @@
 import { useEffect, useRef } from "react";
 import Knob from "./Knob";
 import { K, P, onChange } from "../store";
+import { getT, useT } from "../i18n";
 
 const BLIPS = [
-  { a: 0.6, r: 0.55, t: "redes" },
-  { a: 2.3, r: 0.42, t: "protocolos" },
-  { a: 3.6, r: 0.7, t: "bases de datos" },
-  { a: 5.0, r: 0.32, t: "primer código" },
+  { a: 0.6, r: 0.55 },
+  { a: 2.3, r: 0.42 },
+  { a: 3.6, r: 0.7 },
+  { a: 5.0, r: 0.32 },
 ];
 
 export default function Radar() {
+  const r = useT().radar;
   const canvas = useRef(null);
   const ant = useRef(null);
   const log = useRef(null);
@@ -61,7 +63,8 @@ export default function Radar() {
       ctx.stroke();
       ctx.shadowBlur = 0;
       const visible = Math.ceil((P.c2 || 0) * blips.length + 0.01);
-      blips.slice(0, visible).forEach((b) => {
+      const names = getT().radar.blips;
+      blips.slice(0, visible).forEach((b, bi) => {
         let d = (angle - b.a) % (Math.PI * 2);
         if (d < 0) d += Math.PI * 2;
         const glow = Math.max(0.15, 1 - d / (Math.PI * 1.4)) * (0.5 + K.gain * 0.5);
@@ -70,7 +73,7 @@ export default function Radar() {
           ant.current.classList.remove("buzz");
           void ant.current.offsetWidth;
           ant.current.classList.add("buzz");
-          log.current.textContent = `> detectado: ${b.t}`;
+          log.current.textContent = `> ${getT().radar.found}: ${names[bi]}`;
         }
         if (d > 0.5) b.hit = false;
         const bx = c + Math.cos(b.a) * b.r * R;
@@ -83,7 +86,7 @@ export default function Radar() {
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.font = "600 22px JetBrains Mono, monospace";
-        ctx.fillText(b.t, bx + 16, by + 7);
+        ctx.fillText(names[bi], bx + 16, by + 7);
       });
       needle.current.style.left = `${12 + Math.max(P.c2 || 0, K.tune) * 196}px`;
       frame = requestAnimationFrame(draw);
@@ -104,7 +107,7 @@ export default function Radar() {
       <p className="lab l plate">EJM-2019 · TELEMATIC RECEIVER</p>
       <canvas ref={canvas} width="680" height="680" />
       <div className="dial">
-        <p className="mono">SINTONÍA · BANDA TELEMÁTICA</p>
+        <p className="mono">{r.band}</p>
         <div className="sc" />
         <div className="nd" ref={needle} />
         <div className="nums">
@@ -116,9 +119,9 @@ export default function Radar() {
         </div>
       </div>
       <div className="rad-knobs">
-        <Knob id="gain" label="Ganancia" size={58} light />
-        <Knob id="sweep" label="Barrido" size={58} light />
-        <Knob id="tune" label="Sintonía" size={58} light />
+        <Knob id="gain" label={r.knobs[0]} size={58} light />
+        <Knob id="sweep" label={r.knobs[1]} size={58} light />
+        <Knob id="tune" label={r.knobs[2]} size={58} light />
       </div>
       <div className="grille" />
       <p className="mono rlog" ref={log} />

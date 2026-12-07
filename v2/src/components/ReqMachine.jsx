@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { P, seg } from "../store";
-import { requirements } from "../content";
+import { useT } from "../i18n";
 
-const STEPS = ["entender el proceso", "preguntar al negocio", "validar los datos (SQL)", "escribir criterios", "automatizar (Python)"];
 
 export default function ReqMachine() {
+  const T = useT();
+  const r = T.req;
+  const requirements = T.requirements;
   const [idx, setIdx] = useState(0);
   const [torn, setTorn] = useState([]);
   const [falling, setFalling] = useState(false);
@@ -57,20 +59,20 @@ export default function ReqMachine() {
   return (
     <div className="req">
       <div className="paper note" ref={paper}>
-        "necesitamos ver la calidad de cada agente, rápido y sin Excel"
+        {r.paper}
       </div>
       <div className="mach beige">
-        <p className="lab plate">EJM-2023 · TRADUCTOR DE REQUERIMIENTOS</p>
+        <p className="lab plate">{r.plate}</p>
         <div className="inslot graph" />
         <p className="lab" style={{ position: "absolute", left: 26, top: 50 }}>
-          ▼ entra
+          {r.in}
         </p>
         <div className="crt" style={{ position: "absolute", left: 26, top: 86, width: 340, height: 220 }}>
           <div className="gl grid">
-            <p className="mono p2 ch">PROCESANDO · {req.id}</p>
+            <p className="mono p2 ch">{r.working} · {req.id}</p>
             <div className="steps mono" ref={steps}>
-              {STEPS.map((s, i) => (
-                <div key={s}>
+              {r.steps.map((s, i) => (
+                <div key={i}>
                   <span>○</span> {i + 1} · {s}
                 </div>
               ))}
@@ -87,21 +89,23 @@ export default function ReqMachine() {
             setTimeout(() => setPull(false), 400);
             tear();
           }}
-          aria-label="Traducir otro pedido"
+          aria-label={r.leverAria}
         >
           <div className="hub" />
           <div className="arm">
             <div className="ball" />
           </div>
-          <p className="lab">TRADUCIR</p>
+          <p className="lab">{r.lever}</p>
         </button>
         <div className="lcd reqlcd">
           <b ref={clock}>04:00:00</b>
           <span>
-            <em>TIEMPO DEL REPORTE</em>manual → automatizado
+            <em>{r.clock[0]}</em>
+            {r.clock[1]}
           </span>
           <span style={{ marginLeft: "auto" }}>
-            <em>{torn.length}</em>TICKETS
+            <em>{torn.length}</em>
+            {r.tickets}
           </span>
         </div>
         <div className="outslot graph" />
@@ -110,18 +114,20 @@ export default function ReqMachine() {
       </div>
       <div className="ticketwrap" ref={wrap}>
         <div className={`ticket ${falling ? "falling" : ""}`} ref={ticket}>
-          <b>{req.id} · HISTORIA DE USUARIO</b>
+          <b>
+            {req.id} · {r.story}
+          </b>
           <br />
-          Como <b>{req.who}</b>, quiero
+          {r.as} <b>{req.who}</b>, {r.want}
           <br />
           {req.want},<br />
-          para {req.so}.<br />
-          <span className="dim">— criterios de aceptación —</span>
+          {r.so} {req.so}.<br />
+          <span className="dim">{r.criteria}</span>
           {req.criteria.map((c) => (
             <div key={c}>✓ {c}</div>
           ))}
           <button className="tear" onClick={tear}>
-            ✂ arranca aquí
+            {r.tear}
           </button>
         </div>
       </div>
@@ -129,7 +135,8 @@ export default function ReqMachine() {
         {torn.map((id, i) => (
           <div key={i} style={{ left: (i % 3) * 8, top: -i * 4, transform: `rotate(${i % 2 ? 7 : -6}deg)` }}>
             {id}
-            <br />✓ aprobado
+            <br />
+            {r.ok}
           </div>
         ))}
       </div>

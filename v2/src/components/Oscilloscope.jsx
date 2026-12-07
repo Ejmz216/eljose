@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Knob from "./Knob";
 import { K, P, setupCanvas } from "../store";
+import { getT, useT } from "../i18n";
 
 export default function Oscilloscope() {
+  const o = useT().osc;
   const canvas = useRef(null);
   const meas = useRef(null);
   const [connected, setConnected] = useState(true);
@@ -49,9 +51,10 @@ export default function Oscilloscope() {
       });
       ctx.setLineDash([]);
       if (t % 6 === 0 && meas.current) {
+        const tx = getT().osc;
         meas.current.innerHTML = conn.current
-          ? `f ${(0.4 + K.freq * 2.4).toFixed(2)} kHz<br>Vpp ${(0.6 + K.amp * 3.4).toFixed(2)} V<br>φ ${Math.round(K.phase * 360)}°<br><span class="am">ruido ${Math.round(n * 100)}%</span>`
-          : '<span class="am">SIN SEÑAL</span><br>reconecta CH1';
+          ? `f ${(0.4 + K.freq * 2.4).toFixed(2)} kHz<br>Vpp ${(0.6 + K.amp * 3.4).toFixed(2)} V<br>φ ${Math.round(K.phase * 360)}°<br><span class="am">${tx.noise} ${Math.round(n * 100)}%</span>`
+          : `<span class="am">${tx.none}</span><br>${tx.reconnect}`;
       }
       t += 1;
       frame = requestAnimationFrame(draw);
@@ -72,12 +75,12 @@ export default function Oscilloscope() {
           </div>
         </div>
         <div className="osc-knobs">
-          <Knob id="amp" label="Amplitud" sub="VOLTS/DIV" />
-          <Knob id="freq" label="Frecuencia" sub="TIME/DIV" />
-          <Knob id="phase" label="Fase" sub="φ 0–360°" />
-          <Knob id="noise" label="Ruido" sub="FILTER" />
+          <Knob id="amp" label={o.knobs[0]} sub="VOLTS/DIV" />
+          <Knob id="freq" label={o.knobs[1]} sub="TIME/DIV" />
+          <Knob id="phase" label={o.knobs[2]} sub="φ 0–360°" />
+          <Knob id="noise" label={o.knobs[3]} sub="FILTER" />
         </div>
-        <button className="jack" style={{ left: 446, top: 300 }} onClick={() => setConnected((v) => !v)} aria-label="Conectar o desconectar CH1">
+        <button className="jack" style={{ left: 446, top: 300 }} onClick={() => setConnected((v) => !v)} aria-label={o.jack}>
           <span>CH1</span>
         </button>
         <span className="jack" style={{ left: 526, top: 300 }}>

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { P } from "../store";
-import { publications } from "../content";
+import { useT } from "../i18n";
 
 const BASE = [[230, 40], [110, 60], [95, 110], [160, 140], [80, 180], [210, 200]];
 const ROWS = [[10, 22, 70], [34, 48, 66], [10, 74, 82], [46, 100, 54], [10, 126, 74], [34, 152, 66]];
 
 export default function HciLab() {
+  const T = useT();
+  const h = T.hci;
+  const publications = T.publications;
   const [clar, setClar] = useState(40);
   const [load, setLoad] = useState(60);
   const [trust, setTrust] = useState(50);
@@ -78,11 +81,11 @@ export default function HciLab() {
                 </g>
               ))}
               <g fontFamily="JetBrains Mono" fontSize="9.5" fill="#5fd48d">
-                <text x="168" y="196">fijaciones {shown}</text>
+                <text x="168" y="196">{h.stats[0]} {shown}</text>
                 <text x="168" y="210" fill="#ffc65c">
-                  clics extra {Math.max(0, Math.round((1 - c) * 4))}
+                  {h.stats[1]} {Math.max(0, Math.round((1 - c) * 4))}
                 </text>
-                <text x="168" y="224">confianza {Math.round(40 + (trust / 100) * 55)}%</text>
+                <text x="168" y="224">{h.stats[2]} {Math.round(40 + (trust / 100) * 55)}%</text>
               </g>
             </svg>
           </div>
@@ -90,38 +93,38 @@ export default function HciLab() {
         <div className="slotbar" />
         <p className="lab plate2">EJM-2022 · HCI LAB</p>
         <p className="lab rec">
-          <span className="led g" /> sesión 03 · grabando
+          <span className="led g" /> {h.rec}
         </p>
         <div className="grille light" />
       </div>
       <div className="vars beige">
-        <p className="lab">variables de la prueba</p>
+        <p className="lab">{h.vars}</p>
         <label className="slider lab">
-          Claridad <input type="range" min="0" max="100" value={clar} onChange={(e) => setClar(+e.target.value)} />
+          {h.sliders[0]} <input type="range" min="0" max="100" value={clar} onChange={(e) => setClar(+e.target.value)} />
         </label>
         <label className="slider lab">
-          Carga cognitiva <input type="range" min="0" max="100" value={load} onChange={(e) => setLoad(+e.target.value)} />
+          {h.sliders[1]} <input type="range" min="0" max="100" value={load} onChange={(e) => setLoad(+e.target.value)} />
         </label>
         <label className="slider lab">
-          Confianza <input type="range" min="0" max="100" value={trust} onChange={(e) => setTrust(+e.target.value)} />
+          {h.sliders[2]} <input type="range" min="0" max="100" value={trust} onChange={(e) => setTrust(+e.target.value)} />
         </label>
       </div>
       <button className="floppy" style={{ left: 440, top: 340, background: "#1d2a3a", transform: "rotate(-8deg)" }} onClick={() => setPub(0)}>
         <p>
           JIHCI 2023
           <br />
-          <span>UX · chatbots</span>
+          <span>{h.floppy[0]}</span>
         </p>
       </button>
       <button className="floppy" style={{ left: 546, top: 370, background: "#3a1d1d", transform: "rotate(6deg)" }} onClick={() => setPub(1)}>
         <p>
           CEUR 2022
           <br />
-          <span>Petlify</span>
+          <span>{h.floppy[1]}</span>
         </p>
       </button>
       <div className="note" style={{ position: "absolute", left: 250, top: 470, width: 220, transform: "rotate(-4deg)" }}>
-        obs. tarea 3: el usuario se pierde en el paso 4 → simplificar
+        {h.note}
       </div>
 
       {pub !== null && (
@@ -131,7 +134,7 @@ export default function HciLab() {
             <h3>{publications[pub].title}</h3>
             <p>{publications[pub].body}</p>
             <button className="key" onClick={() => setPub(null)}>
-              CERRAR
+              {h.close}
             </button>
           </div>
         </div>
