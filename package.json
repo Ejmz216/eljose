@@ -14,8 +14,10 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "predeploy": "npm run build && npm run build:v2",
+    "deploy": "gh-pages -d build",
+    "build:v2": "npm --prefix v2 install && npm --prefix v2 run build",
+    "deploy:v2": "npm run build:v2 && gh-pages --add -e v2 -d build/v2"
   },
   "eslintConfig": {
     "extends": [

@@ -23,3 +23,6 @@ cv.pdf
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# v2 (Vite)
+/v2/node_modules
