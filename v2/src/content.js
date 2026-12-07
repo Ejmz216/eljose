@@ -29,7 +29,7 @@ const es = {
     knobs: "gira las perillas",
     boot: ["> encendiendo ... OK", "> calibrando canales ... OK", "> cargando perfil: Elmer José Muñoz ... OK", "> señal enganchada ... OK"],
     status: ["encendiendo", "señal enganchada"],
-    shelf: "Mi trayectoria en 5 objetos · baja para empezar ↓",
+    shelf: "Mi trayectoria en 4 objetos · baja para empezar ↓",
     wave: "CH1 · la señal responde a las perillas",
   },
   chapters: merge([
@@ -215,7 +215,7 @@ const en = {
     knobs: "turn the knobs",
     boot: ["> powering on ... OK", "> calibrating channels ... OK", "> loading profile: Elmer José Muñoz ... OK", "> signal locked ... OK"],
     status: ["powering on", "signal locked"],
-    shelf: "My journey in 5 objects · scroll to start ↓",
+    shelf: "My journey in 4 objects · scroll to start ↓",
     wave: "CH1 · the signal follows the knobs",
   },
   chapters: merge([
@@ -401,7 +401,7 @@ const it = {
     knobs: "gira le manopole",
     boot: ["> accensione ... OK", "> calibrazione canali ... OK", "> caricamento profilo: Elmer José Muñoz ... OK", "> segnale agganciato ... OK"],
     status: ["accensione", "segnale agganciato"],
-    shelf: "Il mio percorso in 5 oggetti · scorri per iniziare ↓",
+    shelf: "Il mio percorso in 4 oggetti · scorri per iniziare ↓",
     wave: "CH1 · il segnale segue le manopole",
   },
   chapters: merge([
