@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Knob from "./Knob";
+import TagIcon from "./TagIcon";
 import { GitHubIcon, LinkedInIcon, MailIcon } from "./Icons";
 import { EMAIL, GITHUB, LINKEDIN } from "../content";
 import { useT } from "../i18n";
@@ -76,7 +77,7 @@ export default function Hero({ onJump }) {
     <section className="hero" id="top" data-room="#f3efe6" data-theme="light">
       <div className="hero-copy">
         <p className="kick">
-          <span className="led red" /> {hero.nowPre} <b className="scotia">Scotiabank · ScotiaTech</b>
+          <span className="led red" /> {hero.nowPre} <img className="scotia-s" src={`${import.meta.env.BASE_URL}scotia-s.png`} alt="" /> <b className="scotia">Scotiabank · ScotiaTech</b>
         </p>
         <h1>
           Elmer José
@@ -100,7 +101,10 @@ export default function Hero({ onJump }) {
         </div>
         <div className="chips">
           {hero.chips.map((c) => (
-            <span key={c}>{c}</span>
+            <span key={c}>
+              <TagIcon tag={c} />
+              {c}
+            </span>
           ))}
         </div>
       </div>

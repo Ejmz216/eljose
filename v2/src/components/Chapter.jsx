@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { P } from "../store";
+import TagIcon from "./TagIcon";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -64,7 +65,7 @@ export default function Chapter({ data, stageW, stageH, length = 160, children }
           <h2>{data.title}</h2>
           <div className="org">
             <b>
-              {data.logo && <img className="org-logo" src={`${import.meta.env.BASE_URL}${data.logo}`} alt="" />}
+              {data.logo && <img className={`org-logo ${data.logoStyle || ""}`} src={`${import.meta.env.BASE_URL}${data.logo}`} alt="" />}
               {data.org}
             </b>
             <span>{data.dates}</span>
@@ -77,7 +78,10 @@ export default function Chapter({ data, stageW, stageH, length = 160, children }
           </ul>
           <div className="tags">
             {data.tags.map((t) => (
-              <span key={t}>{t}</span>
+              <span key={t}>
+                <TagIcon tag={t} />
+                {t}
+              </span>
             ))}
           </div>
           <div className="ix">

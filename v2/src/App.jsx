@@ -24,8 +24,8 @@ const GAP = 96 / (N - 1);
 const STAGES = {
   c1: { el: <Oscilloscope />, w: 660, h: 700 },
   c3: { el: <HciLab />, w: 660, h: 560 },
-  c4: { el: <ReqMachine />, w: 620, h: 800 },
-  c5: { el: <Payments />, w: 700, h: 720, length: 220 },
+  c4: { el: <ReqMachine />, w: 660, h: 600 },
+  c5: { el: <Payments />, w: 700, h: 640, length: 180 },
 };
 
 export default function App() {
@@ -123,6 +123,9 @@ export default function App() {
           <button onClick={() => jump("c1")}>{t.ui.nav[0]}</button>
           <button onClick={() => jump("c3")}>{t.ui.nav[1]}</button>
           <button onClick={() => jump("contacto")}>{t.ui.nav[2]}</button>
+          <a className="classic" href="/eljose/">
+            {t.ui.classic}
+          </a>
         </nav>
         <a className="ico li" href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn">
           <LinkedInIcon />
@@ -156,6 +159,9 @@ export default function App() {
         <i />
         <span>{step >= N ? t.ui.hint[2] : t.ui.hint[1]}</span>
       </div>
+      <button className={`totop ${step >= N ? "show" : ""}`} onClick={() => jump("top")}>
+        ↑ {t.ui.top}
+      </button>
 
       <main>
         <Hero onJump={jump} />

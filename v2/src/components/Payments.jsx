@@ -1,123 +1,202 @@
-import { useEffect, useRef } from "react";
-import Knob from "./Knob";
+import { useEffect, useRef, useState } from "react";
 import { setFlap } from "./Flap";
-import { K, P, onChange, seg } from "../store";
+import { P } from "../store";
 import { getT, lang, useT } from "../i18n";
 
-const ROUTE = "M110 175 C 110 230, 160 245, 350 245 C 560 245, 590 260, 590 330 C 590 395, 560 405, 350 405 C 140 405, 110 420, 110 485 C 110 545, 160 560, 350 560 L 590 560";
-const AT = [0, 0.27, 0.47, 0.7, 1];
-const STATIONS = [
-  { pos: [12, 110], idle: "ORDN", done: "OK" },
-  { pos: [252, 250], idle: "----", done: "OK" },
-  { pos: [492, 268], idle: "----", done: "008" },
-  { pos: [252, 410], idle: "----", done: "OK" },
-  { pos: [480, 592], idle: "----", done: "ACSC" },
-];
-const BIG = ["ORDN", "VALD", "PACS", "CLRG", "ACSC"];
-const BIG_TONE = ["a", "a", "b", "a", "g"];
+// Two phones: a transfer leaves the first one, the ISO 20022 message crosses the banks,
+// and the second phone gets the notification. A switch simulates a rejection.
+const ROUTE = "M196 262 C 262 262, 286 176, 350 176 L 350 446 C 414 446, 440 300, 504 300";
+const AT = [0, 0.2, 0.4, 0.6, 0.8, 1];
+const CODES = ["ORDN", "ACTC", "PACS", "CLRG", "ACSC", "ACSC"];
+const TONES = ["a", "a", "b", "a", "g", "g"];
+const AMOUNTS = [50, 250, 1000];
+const DUR = 3400;
 
 export default function Payments() {
   const p = useT().pay;
   const route = useRef(null);
-  const rj = useRef(null);
   const cap = useRef(null);
   const big = useRef(null);
   const bigCap = useRef(null);
-  const stations = useRef([]);
-  const rjBox = useRef(null);
-  const amount = useRef(null);
+  const [amount, setAmount] = useState(250);
+  const [fail, setFail] = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | sending | sent | rejected
+  const [stage, setStage] = useState(0);
+  const run = useRef(null);
+  const touched = useRef(false);
+  const failRef = useRef(false);
+  failRef.current = fail;
+
+  const send = (auto = false) => {
+    if (!auto) touched.current = true;
+    if (run.current) return;
+    run.current = { start: performance.now(), fail: failRef.current };
+    setPhase("sending");
+  };
+  const reset = () => {
+    touched.current = true;
+    run.current = null;
+    setPhase("idle");
+    setStage(0);
+  };
 
   useEffect(() => {
     const L = route.current.getTotalLength();
-    let last = "";
     let frame = 0;
+    let last = "";
     const tick = () => {
       const tx = getT().pay;
-      const rejected = K.valid < 0.3;
-      const t = seg(P.c5 || 0, 0.05, 0.92);
-      let stage = 0;
-      AT.forEach((s, i) => {
-        if (t >= s - 0.001) stage = i;
-      });
-      const off = rejected && t > 0.3;
-      const pt = off ? rj.current.getPointAtLength(seg(t, 0.3, 0.42) * rj.current.getTotalLength()) : route.current.getPointAtLength(Math.min(t, rejected ? 0.3 : 1) * L);
-      if (off) stage = 1;
+      if (!touched.current && !run.current && (P.c5 || 0) > 0.25) send(true);
+      let t = 0;
+      let st = 0;
+      let rejected = false;
+      if (run.current) {
+        const el = performance.now() - run.current.start;
+        if (run.current.fail) {
+          // goes to the first bank, gets rejected, comes back
+          const out = Math.min(1, el / (DUR * 0.25)) * AT[1];
+          const back = Math.max(0, (el - DUR * 0.25 - 500) / (DUR * 0.25));
+          t = back > 0 ? AT[1] * (1 - Math.min(1, back)) : out;
+          rejected = el > DUR * 0.25;
+          st = 1;
+          if (back >= 1 && !run.current.end) {
+            run.current.end = true;
+            setPhase("rejected");
+          }
+        } else {
+          t = Math.min(1, el / DUR);
+          AT.forEach((a, i) => {
+            if (t >= a - 0.001) st = i;
+          });
+          if (t >= 1 && !run.current.end) {
+            run.current.end = true;
+            setPhase("sent");
+          }
+        }
+      }
+      const pt = route.current.getPointAtLength(t * L);
       cap.current.style.left = `${pt.x}px`;
       cap.current.style.top = `${pt.y}px`;
-      cap.current.textContent = off ? "RJCT ✕" : tx.capsule[stage];
-      cap.current.classList.toggle("rj", off);
-      rjBox.current.style.opacity = off ? 1 : 0.25;
-      const key = `${stage}-${off}-${lang.cur}`;
+      cap.current.style.opacity = run.current && !(run.current.end && !run.current.fail) ? 1 : 0;
+      cap.current.classList.toggle("rj", rejected);
+      const key = `${st}-${rejected}-${run.current ? 1 : 0}-${lang.cur}`;
       if (key !== last) {
         last = key;
-        stations.current.forEach((el, i) => {
-          const on = i <= stage && !(off && i >= 1);
-          el.classList.toggle("on", i === stage && !off);
-          el.querySelector(".led").className = `led ${off && i === 1 ? "r" : i < stage || (i === stage && stage === 4) ? "g" : i === stage ? "a" : ""}`;
-          const flap = el.querySelector(".flap");
-          flap.className = `flap ${on ? (i === 4 ? "g" : "b") : ""}`;
-          setFlap(flap, on ? STATIONS[i].done : STATIONS[i].idle);
-        });
-        big.current.className = `flap big ${off ? "r" : BIG_TONE[stage]}`;
-        setFlap(big.current, off ? "RJCT" : BIG[stage]);
-        bigCap.current.textContent = off ? tx.rejected[2] : tx.caption[stage];
+        setStage(run.current ? st : 0);
+        big.current.className = `flap big ${rejected ? "r" : TONES[st]}`;
+        setFlap(big.current, rejected ? "RJCT" : CODES[st]);
+        bigCap.current.textContent = rejected ? tx.rejectCaption : tx.caption[Math.min(4, st)];
       }
       frame = requestAnimationFrame(tick);
     };
     tick();
-    const offKnob = onChange((id) => {
-      if (id === "amount") {
-        amount.current.textContent = `USD ${(200 + K.amount * 9800).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        cap.current.style.fontSize = `${11 + K.amount * 5}px`;
-      }
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      offKnob();
-    };
+    return () => cancelAnimationFrame(frame);
   }, []);
 
+  const money = `USD ${amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+  const arrived = phase === "sent";
+
   return (
-    <div className="pay">
+    <div className="pay2">
       <div className="boardtop">
         <div>
           <p className="mono small">{p.small}</p>
           <p className="bt">{p.title}</p>
         </div>
         <span className="flap big a" ref={big} />
-        <p className="mono bigcap" ref={bigCap}>
-          {p.start}
-        </p>
+        <p className="mono bigcap" ref={bigCap} />
       </div>
-      <svg width="700" height="720" className="routes" fill="none">
-        <path ref={route} d={ROUTE} stroke="rgba(255,255,255,.18)" strokeWidth="26" strokeLinecap="round" />
-        <path d={ROUTE} stroke="#ffd166" strokeWidth="4" strokeLinecap="round" strokeDasharray="4 10" className="march" />
-        <path ref={rj} d="M350 245 C 350 300, 420 320, 470 330" stroke="rgba(255,107,90,.35)" strokeWidth="16" strokeLinecap="round" strokeDasharray="2 8" />
+
+      <svg width="700" height="640" className="routes" fill="none">
+        <path ref={route} d={ROUTE} stroke="rgba(255,255,255,.14)" strokeWidth="22" strokeLinecap="round" />
+        <path d={ROUTE} stroke="rgba(255,255,255,.55)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 9" className="march" />
       </svg>
-      {STATIONS.map((s, i) => (
-        <div className="stn beige" key={i} ref={(el) => (stations.current[i] = el)} style={{ left: s.pos[0], top: s.pos[1] }}>
-          <p className="lab">
-            <span>{p.stations[i][0]}</span>
-            <span className="led" />
-          </p>
-          <p className="d">{p.stations[i][1]}</p>
-          <span className="flap" />
+
+      {/* sender phone */}
+      <div className="phone pa">
+        <div className="notch" />
+        <div className="app-head">
+          <p className="mono">{p.app}</p>
+          <b>{p.transfer}</b>
+        </div>
+        <div className="app-body">
+          <p className="lbl">{p.to}</p>
+          <div className="contact-row">
+            <span className="av2">AR</span>
+            <div>
+              <b>{p.toName}</b>
+              <small>•• 17</small>
+            </div>
+          </div>
+          <p className="lbl">{p.amount}</p>
+          <p className="amt-big">{money}</p>
+          <div className="amt-chips">
+            {AMOUNTS.map((a) => (
+              <button key={a} className={a === amount ? "on" : ""} disabled={phase !== "idle"} onClick={() => setAmount(a)}>
+                {a.toLocaleString("en-US")}
+              </button>
+            ))}
+          </div>
+          {phase === "idle" && (
+            <button className="send-btn" onClick={() => send()}>
+              {p.send} →
+            </button>
+          )}
+          {phase === "sending" && (
+            <div className="send-btn busy">
+              <i className="spin" /> {p.sending}
+            </div>
+          )}
+          {(phase === "sent" || phase === "rejected") && (
+            <div className={`result ${phase}`}>
+              <b>{phase === "sent" ? p.sent : p.rejected}</b>
+              {phase === "rejected" && <small>{p.reason} · RJCT</small>}
+              <button onClick={reset}>{p.again} ↺</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* banks in between */}
+      {p.stations.map(([name, desc], i) => (
+        <div key={name} className={`stn2 ${stage === i + 1 ? "on" : ""} ${stage > i + 1 || arrived ? "past" : ""} ${phase === "rejected" && i === 0 ? "bad" : ""}`} style={{ top: 146 + i * 90 }}>
+          <span className="num mono">{i + 1}</span>
+          <div>
+            <b>{name}</b>
+            <small>{desc}</small>
+          </div>
         </div>
       ))}
-      <div className="stn rjbox" ref={rjBox}>
-        <p className="lab">{p.rejected[0]}</p>
-        <p className="d">{p.rejected[1]}</p>
+
+      {/* receiver phone */}
+      <div className="phone pb">
+        <div className="notch" />
+        <div className="lock">
+          <p className="clock">09:41</p>
+          <p className="mono date">EJM · ISO 20022</p>
+          {arrived ? (
+            <div className="notif" key={amount}>
+              <p className="mono">EJM Bank · pacs.002 · ACSC</p>
+              <b>
+                {p.notif} {money}
+              </b>
+              <small>{p.from}</small>
+            </div>
+          ) : (
+            <p className="mono waiting">{phase === "rejected" ? "—" : p.waiting}</p>
+          )}
+        </div>
       </div>
+
       <div className="capsule" ref={cap}>
-        ORDEN
+        ✉ pacs.008
       </div>
-      <div className="payctrl graph">
-        <Knob id="valid" label={p.knobs[0]} size={46} light />
-        <Knob id="amount" label={p.knobs[1]} size={46} light />
-        <p className="mono amt" ref={amount}>
-          USD 4,120.00
-        </p>
-      </div>
+
+      <label className="fail-toggle">
+        <input type="checkbox" checked={fail} disabled={phase === "sending"} onChange={(e) => setFail(e.target.checked)} />
+        <span className="sw" />
+        {p.fail}
+      </label>
     </div>
   );
 }
