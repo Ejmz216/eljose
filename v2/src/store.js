@@ -15,14 +15,14 @@ export const K = {
   amount: 0.4,
 };
 
-export const P = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
+export const P = { c1: 0, c3: 0, c4: 0, c5: 0 };
 
 const listeners = new Set();
 export const onChange = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
-export const emit = (key) => listeners.forEach((fn) => fn(key));
+export const emit = (key, source) => listeners.forEach((fn) => fn(key, source));
 
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const seg = (p, a, b) => clamp((p - a) / (b - a));

@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Knob from "./Knob";
-import { K, P, setupCanvas } from "../store";
+import { K, P, emit, onChange, setupCanvas } from "../store";
 import { getT, useT } from "../i18n";
 
-// Parts you can drop on the breadboard. Each one transforms the signal in order, left to right.
-const PARTS = ["R", "C", "D", "OA", "T555"];
 const SLOTS = 4;
+
+// Ready-made signals. Each one sets the breadboard, the display mode and the knobs.
+const PRESETS = [
+  { id: "sine", parts: [], mode: "chain", k: { amp: 0.55, freq: 0.3, phase: 0, noise: 0.12 }, icon: "M2 11 C 7 0, 12 0, 16 11 S 25 22, 30 11 S 39 0, 42 11" },
+  { id: "dc", parts: ["R", "D", "C"], mode: "chain", k: { amp: 0.75, freq: 0.55, phase: 0, noise: 0.08 }, icon: "M2 16 C 6 4, 9 6, 12 9 S 16 7, 20 7 S 26 8, 30 7 S 38 8, 42 7" },
+  { id: "bits", parts: ["T555", "R"], mode: "bits", k: { amp: 0.6, freq: 0.35, phase: 0, noise: 0.06 }, icon: "M2 16 H8 V5 H14 V16 H20 V5 H32 V16 H36 V5 H42" },
+  { id: "circle", parts: ["R", "C"], mode: "xy", ratio: [1, 1], k: { amp: 0.7, freq: 0.1, phase: 0.25, noise: 0.02 }, icon: "M22 2 A 9 9 0 1 1 21.9 2 Z" },
+  { id: "flower", parts: ["R", "C", "R", "C"], mode: "xy", ratio: [3, 2], k: { amp: 0.75, freq: 0.25, phase: 0.1, noise: 0.02 }, icon: "M8 11 C 8 1, 22 1, 22 11 C 22 21, 36 21, 36 11 C 36 1, 22 1, 22 11 C 22 21, 8 21, 8 11" },
+  { id: "chord", parts: ["R", "R", "R", "OA"], mode: "chord", k: { amp: 0.55, freq: 0.25, phase: 0, noise: 0.03 }, icon: "M2 11 C 5 2, 7 20, 10 8 S 15 18, 18 11 S 23 1, 26 13 S 31 19, 34 9 S 39 4, 42 11" },
+  { id: "heart", parts: ["OA", "C"], mode: "ecg", k: { amp: 0.6, freq: 0.35, phase: 0, noise: 0.06 }, icon: "M2 13 H12 L14 10 L16 13 H18 L20 2 L23 19 L25 13 H30 C 32 9, 35 9, 37 13 H42" },
+];
+const BITS = [..."EJM"].flatMap((c) => [...c.charCodeAt(0).toString(2).padStart(8, "0")].map(Number));
 
 function PartArt({ id }) {
   return (
@@ -90,63 +99,98 @@ function circuitName(chain, names) {
   return names.atten;
 }
 
-// Demo circuit that builds itself while you scroll, until you touch the board.
-const demoFor = (p) => (p < 0.2 ? [] : p < 0.45 ? ["R"] : p < 0.7 ? ["R", "D"] : ["R", "D", "C"]);
+
+const smooth = (v, k) => {
+  let y = v[0];
+  for (let i = 0; i < v.length; i += 1) {
+    y += (v[i] - y) * k;
+    v[i] = y;
+  }
+  return v;
+};
+
+const ecg = (u) => {
+  const g = (c, w, a) => a * Math.exp(-(((u - c) / w) ** 2));
+  return g(0.2, 0.035, 0.12) + g(0.36, 0.012, -0.12) + g(0.4, 0.012, 1) + g(0.44, 0.015, -0.28) + g(0.66, 0.06, 0.3);
+};
+
+let audio = null;
+function playChord(base) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audio.currentTime;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.07, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+    gain.connect(audio.destination);
+    [1, 1.25, 1.5].forEach((r, i) => {
+      const o = audio.createOscillator();
+      o.type = "triangle";
+      o.frequency.value = base * r;
+      o.connect(gain);
+      o.start(now + i * 0.06);
+      o.stop(now + 1.9);
+    });
+  } catch {
+    /* audio not available */
+  }
+}
 
 export default function Oscilloscope() {
   const o = useT().osc;
   const canvas = useRef(null);
   const meas = useRef(null);
   const led = useRef(null);
-  const slotEls = useRef([]);
   const [connected, setConnected] = useState(true);
-  const [slots, setSlots] = useState(Array(SLOTS).fill(null));
-  const [drag, setDrag] = useState(null);
+  const [preset, setPreset] = useState(0);
   const conn = useRef(true);
-  const chainRef = useRef([]);
+  const cur = useRef(PRESETS[0]);
   const touched = useRef(false);
   conn.current = connected;
-  chainRef.current = slots.filter(Boolean);
+  cur.current = PRESETS[preset];
+  const slots = [...PRESETS[preset].parts, ...Array(SLOTS - PRESETS[preset].parts.length).fill(null)];
+
+  const apply = (i, fromUser) => {
+    if (fromUser) touched.current = true;
+    const pr = PRESETS[i];
+    Object.entries(pr.k).forEach(([key, v]) => {
+      K[key] = v;
+      emit(key, "preset");
+    });
+    setPreset(i);
+    if (fromUser && pr.id === "chord") playChord(220 + K.freq * 220);
+  };
+
+  // Turning a knob means the visitor is in control: stop the scroll demo.
+  useEffect(() => onChange((k, src) => ["amp", "freq", "phase", "noise"].includes(k) && src === "user" && (touched.current = true)), []);
 
   // Scope rendering.
   useEffect(() => {
     let c = setupCanvas(canvas.current);
     let t = 0;
     let frame = 0;
-    let demoKey = "";
+    let demo = -1;
+    let rot = 0;
     const draw = () => {
       const { ctx, w, h } = c;
-      // Demo circuit follows the scroll until the visitor places a part.
+      // Until the visitor touches something, scrolling walks through the presets.
       if (!touched.current) {
-        const demo = demoFor(P.c1 || 0);
-        const key = demo.join(",");
-        if (key !== demoKey) {
-          demoKey = key;
-          setSlots([...demo, ...Array(SLOTS - demo.length).fill(null)]);
+        const i = Math.min(PRESETS.length - 1, Math.floor((P.c1 || 0) * PRESETS.length * 1.05));
+        if (i !== demo) {
+          demo = i;
+          apply(i, false);
         }
       }
+      const pr = cur.current;
       ctx.clearRect(0, 0, w, h);
-      const step = 2;
-      const warm = 160;
-      const n = Math.ceil(w / step) + 1;
-      const f = 0.01 + K.freq * 0.06;
+      const on = conn.current;
+      const a = 0.15 + K.amp * 0.75;
+      const nz = K.noise * 0.55;
       const ph = K.phase * Math.PI * 2;
-      const a = 0.22 + K.amp * 0.6;
-      const noise = K.noise * 0.55;
-      const src = new Float32Array(n + warm);
-      for (let i = 0; i < src.length; i += 1) {
-        const x = (i - warm) * step;
-        src[i] = conn.current ? Math.sin(x * f - t * 0.05 + ph) * a + (Math.random() - 0.5) * a * noise * 1.6 : (Math.random() - 0.5) * 0.015;
-      }
-      const out = run(chainRef.current, Float32Array.from(src));
       const half = (h / 2) * 0.86;
-      const plot = (arr, style, width, dash, glow) => {
-        ctx.beginPath();
-        for (let i = warm; i < arr.length; i += 1) {
-          const x = (i - warm) * step;
-          const y = h / 2 - arr[i] * half;
-          i === warm ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
+      const jitter = () => (Math.random() - 0.5) * a * nz * 1.6;
+      const stroke = (style, width, glow, dash = []) => {
         ctx.setLineDash(dash);
         ctx.strokeStyle = style;
         ctx.lineWidth = width;
@@ -156,35 +200,106 @@ export default function Oscilloscope() {
         ctx.setLineDash([]);
         ctx.shadowBlur = 0;
       };
-      const changed = chainRef.current.length > 0;
-      if (changed && conn.current) plot(src, "rgba(255,198,92,.45)", 1.4, [3, 5], 0);
-      plot(out, "rgba(157,255,194,.95)", 2.2, [], 10);
-      // ground reference
-      ctx.strokeStyle = "rgba(157,255,194,.25)";
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(10, h / 2);
-      ctx.stroke();
+      let level = 0;
+      let info = "";
+      const tx = getT().osc;
 
-      if (t % 6 === 0) {
+      if (!on) {
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) ctx.lineTo(x, h / 2 + (Math.random() - 0.5) * 3);
+        stroke("rgba(157,255,194,.8)", 2, 6);
+      } else if (pr.mode === "xy") {
+        // Lissajous figure: X and Y driven by two sines.
+        rot += 0.002 + K.freq * 0.02;
+        const [fa, fb] = pr.ratio;
+        const R = Math.min(w, h) * 0.42 * (a / 0.9);
+        const cx = w / 2;
+        const cy = h / 2;
+        const pts = [];
+        const steps = 900;
+        for (let i = 0; i <= steps; i += 1) {
+          const s = (i / steps) * Math.PI * 2;
+          pts.push([cx + Math.sin(fa * s + ph + (fa === fb ? Math.PI / 2 - Math.PI / 2 : rot)) * R + jitter() * 40, cy - Math.sin(fb * s) * R + jitter() * 40]);
+        }
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        stroke("rgba(157,255,194,.9)", 2, 12);
+        const beam = pts[(t * 4) % pts.length];
+        ctx.fillStyle = "#eafff1";
+        ctx.shadowColor = "#4dff8f";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(beam[0], beam[1], 3.5, 0, 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        level = a;
+        info = `XY · ${fa}:${fb}<br>φ ${Math.round(K.phase * 360)}°`;
+      } else {
+        const step = 2;
+        const warm = 160;
+        const n = Math.ceil(w / step) + 1;
+        const src = new Float32Array(n + warm);
+        const f = 0.01 + K.freq * 0.06;
+        for (let i = 0; i < src.length; i += 1) {
+          const x = (i - warm) * step;
+          let v;
+          if (pr.mode === "chord") {
+            const fw = 0.012 + K.freq * 0.03;
+            v = ((Math.sin(x * fw - t * 0.03 + ph) + Math.sin(x * fw * 1.25 - t * 0.0375) + Math.sin(x * fw * 1.5 - t * 0.045)) / 2.2) * a;
+          } else if (pr.mode === "ecg") {
+            const period = 150 - K.freq * 90;
+            v = (ecg((((x + t * 2.2) / period) % 1 + 1) % 1) * 1.6 - 0.35) * a;
+          } else if (pr.mode === "bits") {
+            const bw = 46 - K.freq * 26;
+            const pos = (x + t * 1.2) / bw;
+            const bit = BITS[((Math.floor(pos) % BITS.length) + BITS.length) % BITS.length];
+            v = (bit ? 0.8 : -0.8) * a;
+          } else {
+            v = Math.sin(x * f - t * 0.05 + ph) * a;
+          }
+          src[i] = v + jitter();
+        }
+        const out = pr.mode === "chain" ? run(pr.parts, Float32Array.from(src)) : pr.mode === "bits" ? smooth(Float32Array.from(src), 0.35) : src;
+        if (pr.mode === "chain" && pr.parts.length) {
+          ctx.beginPath();
+          for (let i = warm; i < src.length; i += 1) ctx.lineTo((i - warm) * step, h / 2 - src[i] * half);
+          stroke("rgba(255,198,92,.45)", 1.4, 0, [3, 5]);
+        }
+        ctx.beginPath();
+        for (let i = warm; i < out.length; i += 1) ctx.lineTo((i - warm) * step, h / 2 - out[i] * half);
+        stroke("rgba(157,255,194,.95)", 2.2, 10);
+        let sq = 0;
         let mx = -9;
         let mn = 9;
-        let sq = 0;
         for (let i = warm; i < out.length; i += 1) {
+          sq += out[i] * out[i];
           mx = Math.max(mx, out[i]);
           mn = Math.min(mn, out[i]);
-          sq += out[i] * out[i];
         }
-        const rms = Math.sqrt(sq / n);
+        level = Math.sqrt(sq / n);
+        if (pr.mode === "bits") {
+          // Bit labels above the stream.
+          const bw = 46 - K.freq * 26;
+          ctx.font = "600 10px JetBrains Mono, monospace";
+          ctx.fillStyle = "rgba(255,198,92,.85)";
+          const first = Math.floor((0 + t * 1.2) / bw);
+          for (let k = first; k * bw - t * 1.2 < w; k += 1) {
+            const x0 = k * bw - t * 1.2 + bw / 2 - 3;
+            ctx.fillText(BITS[((k % BITS.length) + BITS.length) % BITS.length], x0, 44);
+          }
+          info = `ASCII "EJM" · ${Math.round(300 + K.freq * 900)} bps`;
+        } else if (pr.mode === "chord") info = `A · C# · E<br>${Math.round(220 + K.freq * 220)} Hz`;
+        else if (pr.mode === "ecg") info = `♥ ${Math.round(55 + K.freq * 95)} bpm`;
+        else info = `f ${(0.4 + K.freq * 2.4).toFixed(2)} kHz<br>Vpp ${((mx - mn) * 2.5).toFixed(2)} V<br>${circuitName(pr.parts, tx.circuits)}`;
+      }
+
+      if (t % 5 === 0) {
         if (led.current) {
-          led.current.style.opacity = conn.current ? 0.25 + Math.min(1, rms * 1.6) * 0.75 : 0.15;
-          led.current.style.boxShadow = `0 0 ${4 + rms * 22}px #ff4d3d`;
+          led.current.style.opacity = on ? 0.25 + Math.min(1, level * 1.6) * 0.75 : 0.15;
+          led.current.style.boxShadow = `0 0 ${4 + level * 22}px #ff4d3d`;
         }
         if (meas.current) {
-          const tx = getT().osc;
-          meas.current.innerHTML = conn.current
-            ? `f ${(0.4 + K.freq * 2.4).toFixed(2)} kHz<br>Vpp ${((mx - mn) * 2.5).toFixed(2)} V<br>φ ${Math.round(K.phase * 360)}°<br><span class="am">${circuitName(chainRef.current, tx.circuits)}</span>`
-            : `<span class="am">${tx.none}</span><br>${tx.reconnect}`;
+          meas.current.innerHTML = on ? `<span class="am">${tx.presets[pr.id][0]}</span><br>${info}` : `<span class="am">${tx.none}</span><br>${tx.reconnect}`;
         }
       }
       t += 1;
@@ -193,57 +308,6 @@ export default function Oscilloscope() {
     draw();
     return () => cancelAnimationFrame(frame);
   }, []);
-
-  const place = (id, slot) => {
-    touched.current = true;
-    setSlots((s) => {
-      const next = [...s];
-      const i = slot ?? (next.indexOf(null) >= 0 ? next.indexOf(null) : SLOTS - 1);
-      next[i] = id;
-      return next;
-    });
-  };
-  const remove = (i) => {
-    touched.current = true;
-    setSlots((s) => s.map((v, k) => (k === i ? null : v)));
-  };
-  const clear = () => {
-    touched.current = true;
-    setSlots(Array(SLOTS).fill(null));
-  };
-
-  const slotAt = (x, y) =>
-    slotEls.current.findIndex((el) => {
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 16 && y <= r.bottom + 16;
-    });
-
-  // Drag a part from the tray; a click without moving drops it in the next free slot.
-  const startDrag = (id) => (e) => {
-    e.preventDefault();
-    const sx = e.clientX;
-    const sy = e.clientY;
-    let moved = false;
-    const move = (ev) => {
-      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
-      moved = true;
-      setDrag({ id, x: ev.clientX, y: ev.clientY, over: slotAt(ev.clientX, ev.clientY) });
-    };
-    const up = (ev) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      setDrag(null);
-      if (!moved) return place(id);
-      const i = slotAt(ev.clientX, ev.clientY);
-      if (i >= 0) place(id, i);
-      return undefined;
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-  };
 
   return (
     <div className="osc">
@@ -280,35 +344,29 @@ export default function Oscilloscope() {
         <span className="term" style={{ right: 8 }}>OUT</span>
         <div className="trace" />
         {slots.map((id, i) => (
-          <div
-            key={i}
-            ref={(el) => (slotEls.current[i] = el)}
-            className={`slot ${id ? "full" : ""} ${drag && drag.over === i ? "over" : ""}`}
-            style={{ left: 62 + i * 122 }}
-          >
+          <div key={`${preset}-${i}`} className={`slot ${id ? "full" : ""}`} style={{ left: 62 + i * 122 }}>
             {id ? (
-              <button className="placed" onClick={() => remove(i)} title={`${o.parts[id][0]} · ✕`} aria-label={`${o.parts[id][0]} ✕`}>
+              <div className="placed" style={{ animationDelay: `${i * 0.08}s` }}>
                 <PartArt id={id} />
-                <span>{o.parts[id][0]}</span>
-              </button>
+                <span>{o.parts[id]}</span>
+              </div>
             ) : (
-              <span className="slot-hint">{o.drop}</span>
+              <span className="slot-hint">—</span>
             )}
           </div>
         ))}
         <span className="led r board-led" ref={led} />
-        <button className="board-clear" onClick={clear}>
-          {o.clear}
-        </button>
       </div>
 
       <div className="tray graph">
         <p className="lab l tray-lab">{o.tray}</p>
-        {PARTS.map((id) => (
-          <button key={id} className="part" onPointerDown={startDrag(id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && place(id)}>
-            <PartArt id={id} />
-            <b>{o.parts[id][0]}</b>
-            <small>{o.parts[id][1]}</small>
+        {PRESETS.map((pr, i) => (
+          <button key={pr.id} className={`preset ${i === preset ? "on" : ""}`} onClick={() => apply(i, true)} aria-pressed={i === preset}>
+            <svg viewBox="0 0 44 22" aria-hidden="true">
+              <path d={pr.icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <b>{o.presets[pr.id][0]}</b>
+            <small>{o.presets[pr.id][1]}</small>
           </button>
         ))}
       </div>
@@ -317,14 +375,6 @@ export default function Oscilloscope() {
         <path className="cable" d={connected ? "M464 336 C 464 420, 60 392, 54 478" : "M464 352 C 470 400, 520 410, 560 430"} stroke="#c0392b" strokeWidth="7" />
         <path className="cable" d="M544 336 C 544 420, 606 400, 606 478" stroke="#1f6fd1" strokeWidth="7" />
       </svg>
-
-      {drag &&
-        createPortal(
-          <div className="ghost-part" style={{ left: drag.x, top: drag.y }}>
-            <PartArt id={drag.id} />
-          </div>,
-          document.body
-        )}
     </div>
   );
 }

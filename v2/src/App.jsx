@@ -5,7 +5,6 @@ import Lenis from "lenis";
 import Hero from "./components/Hero";
 import Chapter from "./components/Chapter";
 import Oscilloscope from "./components/Oscilloscope";
-import Radar from "./components/Radar";
 import HciLab from "./components/HciLab";
 import ReqMachine from "./components/ReqMachine";
 import Payments from "./components/Payments";
@@ -18,9 +17,12 @@ import { P, reduceMotion } from "./store";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const IDS = ["c1", "c3", "c4", "c5"];
+const N = IDS.length;
+const GAP = 96 / (N - 1);
+
 const STAGES = {
   c1: { el: <Oscilloscope />, w: 660, h: 700 },
-  c2: { el: <Radar />, w: 660, h: 560 },
   c3: { el: <HciLab />, w: 660, h: 560 },
   c4: { el: <ReqMachine />, w: 620, h: 800 },
   c5: { el: <Payments />, w: 700, h: 720, length: 220 },
@@ -88,15 +90,15 @@ export default function App() {
             document.documentElement.style.setProperty("--room", el.dataset.room);
             document.body.classList.toggle("dark", el.dataset.theme === "dark");
             document.querySelector('meta[name="theme-color"]')?.setAttribute("content", el.dataset.room);
-            const i = ["c1", "c2", "c3", "c4", "c5"].indexOf(el.id);
-            setStep(el.id === "top" ? -1 : el.id === "contacto" ? 5 : i);
+            const i = IDS.indexOf(el.id);
+            setStep(el.id === "top" ? -1 : el.id === "contacto" ? N : i);
           },
         });
       });
     });
     const t = setInterval(() => {
       const i = Math.max(0, step);
-      setFill(step < 0 ? 0 : Math.min(96, (i + (step < 5 ? P[`c${i + 1}`] || 0 : 0)) * 24));
+      setFill(step < 0 ? 0 : Math.min(96, (i + (step < N ? P[IDS[i]] || 0 : 0)) * GAP));
     }, 120);
     return () => {
       ctx.revert();
@@ -137,11 +139,11 @@ export default function App() {
         </div>
       </header>
 
-      <nav className={`rail ${step >= 0 && step < 5 ? "show" : ""}`} aria-label={t.ui.nav[0]}>
+      <nav className={`rail ${step >= 0 && step < N ? "show" : ""}`} aria-label={t.ui.nav[0]}>
         <div className="ln" />
         <div className="fill" style={{ height: `${fill}%` }} />
         {chapters.map((c, i) => (
-          <button key={c.id} style={{ top: `${i * 24}%` }} className={i < step ? "done" : i === step ? "cur" : ""} onClick={() => jump(c.id)}>
+          <button key={c.id} style={{ top: `${i * GAP}%` }} className={i < step ? "done" : i === step ? "cur" : ""} onClick={() => jump(c.id)}>
             <i />
             <span>
               {c.rail[0]}
@@ -152,7 +154,7 @@ export default function App() {
       </nav>
       <div className={`scrollhint ${step < 0 ? "away" : ""}`}>
         <i />
-        <span>{step >= 5 ? t.ui.hint[2] : t.ui.hint[1]}</span>
+        <span>{step >= N ? t.ui.hint[2] : t.ui.hint[1]}</span>
       </div>
 
       <main>

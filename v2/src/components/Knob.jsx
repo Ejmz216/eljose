@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { K, clamp, emit } from "../store";
+import { K, clamp, emit, onChange } from "../store";
 
 // Rotary knob: drag (or arrow keys) to change a 0..1 value in the shared store.
 export default function Knob({ id, label, sub, size = 64, light = false }) {
@@ -16,8 +16,7 @@ export default function Knob({ id, label, sub, size = 64, light = false }) {
     const move = (e) => {
       if (!start) return;
       K[id] = clamp(start.v + (start.y - e.clientY + (e.clientX - start.x)) / 160);
-      paint();
-      emit(id);
+      emit(id, "user");
     };
     const up = () => (start = null);
     const key = (e) => {
@@ -25,15 +24,16 @@ export default function Knob({ id, label, sub, size = 64, light = false }) {
       if (!d) return;
       e.preventDefault();
       K[id] = clamp(K[id] + d);
-      paint();
-      emit(id);
+      emit(id, "user");
     };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("keydown", key);
+    const off = onChange((k) => k === id && paint());
     return () => {
+      off();
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
