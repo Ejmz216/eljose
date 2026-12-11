@@ -20,7 +20,7 @@ const JOBS = [
   { id: "scotiabank", company: "Scotiabank", team: "ScotiaTech", role: "Business Solutions Associate · IT Business Analyst", logo: "scotia-s.png" },
   { id: "bpo", company: "BPO Labs S.A.S", role: "IT Business Analyst · Project Manager", logo: "bpolabs.png" },
 ];
-const ABBR = { en: ["L", "R", "S", "W"], es: ["Esc.", "Lec.", "Hab.", "Red."], it: ["Asc.", "Let.", "Parl.", "Scr."] };
+const ABBR = { en: ["L", "R", "S", "W"], es: ["Escu.", "Lect.", "Conv.", "Escr."], it: ["Asc.", "Let.", "Parl.", "Scr."] };
 const SKILLS = ["business", "banking", "process", "data", "tools"];
 const VALUES = ["business", "data", "payments", "process", "people", "software"];
 const LANGS = [
