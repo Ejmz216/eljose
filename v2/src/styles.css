@@ -469,7 +469,7 @@ body:not(.dark) .board-clear { color: var(--muted); }
 .app-head .mono { font-size: 9px; opacity: 0.85; }
 .app-head b { display: block; margin-top: 2px; font: 700 20px var(--disp); }
 .app-body { height: 306px; border-radius: 0 0 24px 24px; padding: 12px 14px; background: #fff; color: #1b1d22; display: grid; align-content: start; gap: 6px; }
-.lbl { font: 600 9.5px var(--mono); color: #8a8f99; text-transform: uppercase; letter-spacing: 0.06em; }
+.plbl { font: 600 9.5px var(--mono); color: #8a8f99; text-transform: uppercase; letter-spacing: 0.06em; }
 .contact-row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 12px; background: #f4f5f7; }
 .contact-row b { display: block; font: 700 12.5px var(--sans); }
 .contact-row small { font: 500 10px var(--mono); color: #8a8f99; }

@@ -120,7 +120,7 @@ export default function Payments() {
           <b>{p.transfer}</b>
         </div>
         <div className="app-body">
-          <p className="lbl">{p.to}</p>
+          <p className="plbl">{p.to}</p>
           <div className="contact-row">
             <span className="av2">AR</span>
             <div>
@@ -128,7 +128,7 @@ export default function Payments() {
               <small>•• 17</small>
             </div>
           </div>
-          <p className="lbl">{p.amount}</p>
+          <p className="plbl">{p.amount}</p>
           <p className="amt-big">{money}</p>
           <div className="amt-chips">
             {AMOUNTS.map((a) => (
