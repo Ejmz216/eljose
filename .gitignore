@@ -26,3 +26,4 @@ yarn-error.log*
 
 # v2 (Vite)
 /v2/node_modules
+/site

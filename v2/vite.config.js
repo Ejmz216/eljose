@@ -1,12 +1,19 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Served at https://ejmz216.github.io/eljose/v2/ next to the current site.
+// The interactive CV is served at /eljose/ and the classic CV at /eljose/classic/.
 export default defineConfig({
-  base: "/eljose/v2/",
+  base: "/eljose/",
   plugins: [react()],
   build: {
-    outDir: "../build/v2",
+    outDir: "../site",
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        classic: resolve(__dirname, "classic/index.html"),
+      },
+    },
   },
 });

@@ -10,14 +10,14 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "npm --prefix v2 run dev",
+    "build": "npm run build:site",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "predeploy": "npm run build && npm run build:v2",
-    "deploy": "gh-pages -d build",
-    "build:v2": "npm --prefix v2 install && npm --prefix v2 run build",
-    "deploy:v2": "npm run build:v2 && gh-pages --add -e v2 -d build/v2"
+    "deploy": "gh-pages -d site",
+    "build:site": "npm --prefix v2 install && npm --prefix v2 run build",
+    "predeploy": "npm run build:site",
+    "build:cra-legacy": "react-scripts build"
   },
   "eslintConfig": {
     "extends": [

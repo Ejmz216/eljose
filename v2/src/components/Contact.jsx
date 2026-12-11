@@ -43,7 +43,7 @@ export default function Contact() {
         </div>
         <div className="foot">
           <span>© 2026 Elmer José Muñoz Zúñiga</span>
-          <a href="/eljose/">{c.classic}</a>
+          <a href={`${import.meta.env.BASE_URL}classic/`}>{c.classic}</a>
           <span>May the data be with you.</span>
         </div>
       </div>

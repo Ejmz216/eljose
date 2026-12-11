@@ -1,14 +1,16 @@
 # eljose · v2
 
 Versión interactiva del portafolio (Vite + React + GSAP ScrollTrigger + Lenis).
-Se publica en https://ejmz216.github.io/eljose/v2/ sin tocar la versión clásica en /eljose/.
+Sitio principal: https://ejmz216.github.io/eljose/ (versión interactiva).
+CV clásico: https://ejmz216.github.io/eljose/classic/ (mismo proyecto, `classic/index.html` y `src/classic/`).
+La ruta vieja /eljose/v2/ redirige a la principal.
 
 ## Trabajar en local
 
 ```bash
 cd v2
 npm install
-npm run dev        # http://localhost:5173/eljose/v2/
+npm run dev        # http://localhost:5173/eljose/  y  /eljose/classic/
 ```
 
 ## Publicar
@@ -17,8 +19,7 @@ Desde la raíz del repo:
 
 ```bash
 npm install            # una vez, instala gh-pages
-npm run deploy:v2      # compila v2 y la sube a gh-pages/v2 (no toca el sitio clásico)
-npm run deploy         # compila y publica las dos versiones juntas
+npm run deploy         # compila el sitio (interactivo + clásico) en /site y lo publica en gh-pages
 ```
 
 ## Dónde está cada cosa

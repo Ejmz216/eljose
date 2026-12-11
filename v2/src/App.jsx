@@ -123,7 +123,7 @@ export default function App() {
           <button onClick={() => jump("c1")}>{t.ui.nav[0]}</button>
           <button onClick={() => jump("c3")}>{t.ui.nav[1]}</button>
           <button onClick={() => jump("contacto")}>{t.ui.nav[2]}</button>
-          <a className="classic" href="/eljose/">
+          <a className="classic" href={`${import.meta.env.BASE_URL}classic/?lang=${lng}`}>
             {t.ui.classic}
           </a>
         </nav>
