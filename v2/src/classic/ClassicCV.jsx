@@ -20,6 +20,7 @@ const JOBS = [
   { id: "scotiabank", company: "Scotiabank", team: "ScotiaTech", role: "Business Solutions Associate · IT Business Analyst", logo: "scotia-s.png" },
   { id: "bpo", company: "BPO Labs S.A.S", role: "IT Business Analyst · Project Manager", logo: "bpolabs.png" },
 ];
+const ABBR = { en: ["L", "R", "S", "W"], es: ["Esc.", "Lec.", "Hab.", "Red."], it: ["Asc.", "Let.", "Parl.", "Scr."] };
 const SKILLS = ["business", "banking", "process", "data", "tools"];
 const VALUES = ["business", "data", "payments", "process", "people", "software"];
 const LANGS = [
@@ -272,8 +273,10 @@ export default function ClassicCV() {
                 <tr>
                   <th />
                   <th>{x.level}</th>
-                  {["listening", "reading", "speaking", "writing"].map((k) => (
-                    <th key={k}>{t.languages.skills[k].slice(0, 1)}</th>
+                  {["listening", "reading", "speaking", "writing"].map((k, i) => (
+                    <th key={k} title={t.languages.skills[k]}>
+                      {ABBR[lang][i]}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -289,7 +292,7 @@ export default function ClassicCV() {
                 ))}
               </tbody>
             </table>
-            <p className="sub legend">{["listening", "reading", "speaking", "writing"].map((k) => `${t.languages.skills[k].slice(0, 1)} = ${t.languages.skills[k]}`).join(" · ")}</p>
+            <p className="sub legend">{["listening", "reading", "speaking", "writing"].map((k, i) => `${ABBR[lang][i]} ${t.languages.skills[k]}`).join(" · ")}</p>
           </Section>
         </div>
 
